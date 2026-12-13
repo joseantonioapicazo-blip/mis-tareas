@@ -6,5 +6,6 @@ local.properties
 *.iml
 *.jks
 *.keystore
+claves-firma.txt
 captures/
 .DS_Store
