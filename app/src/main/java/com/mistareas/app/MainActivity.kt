@@ -2,6 +2,7 @@ package com.mistareas.app
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -56,7 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -89,7 +89,6 @@ fun PantallaTareas() {
     var texto by remember { mutableStateOf("") }
     var comprobando by remember { mutableStateOf(false) }
     var actualizacion by remember { mutableStateOf<Actualizacion?>(null) }
-    var descargando by remember { mutableStateOf(false) }
     var mensaje by remember { mutableStateOf<String?>(null) }
 
     val alcance = rememberCoroutineScope()
@@ -120,37 +119,20 @@ fun PantallaTareas() {
         }
     }
 
-    fun descargarEInstalar(nueva: Actualizacion, contextoApp: Context) {
-        val idDescarga = Descargas.iniciar(contextoApp, nueva)
-        if (idDescarga == null) {
-            mensaje = "No pude iniciar la descarga."
-            return
-        }
-        descargando = true
-        alcance.launch {
-            mensaje = "Descargando la versión ${nueva.version}…"
-            val archivo = Descargas.esperar(contextoApp, idDescarga, nueva.version)
-            descargando = false
-            if (archivo == null) {
-                mensaje = "La descarga falló. Inténtalo otra vez."
-                return@launch
+    // Abre la página de descarga en el navegador. La app no instala nada por su cuenta.
+    fun abrirDescarga(nueva: Actualizacion, contextoApp: Context) {
+        try {
+            val intento = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("https://joseantonioapicazo-blip.github.io/couple-missions-descarga/")
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
-            try {
-                val uri = FileProvider.getUriForFile(
-                    contextoApp,
-                    "${contextoApp.packageName}.archivos",
-                    archivo
-                )
-                val intento = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                contextoApp.startActivity(intento)
-                mensaje = "Confirma la instalación en la pantalla siguiente."
-            } catch (e: Exception) {
-                mensaje = "Abre la notificación de descarga para instalar."
-            }
+            contextoApp.startActivity(intento)
+            mensaje = "Descarga la versión ${nueva.version} en la página y ábrela."
+            actualizacion = null
+        } catch (e: Exception) {
+            mensaje = "No pude abrir el navegador."
         }
     }
 
@@ -250,7 +232,7 @@ fun PantallaTareas() {
     val nueva = actualizacion
     if (nueva != null) {
         AlertDialog(
-            onDismissRequest = { if (!descargando) actualizacion = null },
+            onDismissRequest = { actualizacion = null },
             title = { Text("Versión ${nueva.version} disponible") },
             text = {
                 Column {
@@ -268,18 +250,12 @@ fun PantallaTareas() {
                 }
             },
             confirmButton = {
-                TextButton(
-                    onClick = { descargarEInstalar(nueva, contexto) },
-                    enabled = !descargando
-                ) {
-                    Text(if (descargando) "Descargando…" else "Actualizar")
+                TextButton(onClick = { abrirDescarga(nueva, contexto) }) {
+                    Text("Actualizar")
                 }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { actualizacion = null },
-                    enabled = !descargando
-                ) {
+                TextButton(onClick = { actualizacion = null }) {
                     Text("Ahora no")
                 }
             }
