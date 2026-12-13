@@ -33,17 +33,27 @@ El archivo queda en `app/build/outputs/apk/release/app-release.apk`.
 Pásalo al teléfono e instálalo. Android pedirá permiso para instalar apps
 de origen desconocido.
 
-## 3. Publica la app en GitHub
-
-El proyecto está en
-`https://github.com/joseantonioapicazo-blip/mis-tareas`.
-
-Para subir cambios:
+Para firmarlo con tu clave en tu equipo, pon primero estas variables:
 
 ```bash
+export KEYSTORE_PATH="$PWD/release.jks"
+export KEYSTORE_PASSWORD="la de claves-firma.txt"
+export KEY_ALIAS=tareas
+export KEY_PASSWORD="la de claves-firma.txt"
+```
+
+## 3. Publica la app en GitHub
+
+Sube el proyecto a un repositorio de GitHub llamado como pusiste en
+`repoName`:
+
+```bash
+git init
 git add .
-git commit -m "Cambio"
-git push
+git commit -m "Primera version"
+git branch -M main
+git remote add origin https://github.com/joseantonioapicazo-blip/mis-tareas.git
+git push -u origin main
 ```
 
 Cada vez que subas a `main`, GitHub Actions compila el APK. Lo puedes bajar
@@ -65,35 +75,32 @@ y muestra el botón **Actualizar**.
 También puedes tocar el icono de recarga en la barra de arriba para buscar
 actualizaciones cuando quieras.
 
-## 5. Firma del APK (importante para las actualizaciones)
+## 5. Firma del APK (ya está configurada)
 
 Android solo instala una actualización si está firmada con la misma clave que
-la versión anterior. Crea una clave una sola vez:
+la versión anterior. Esta clave ya está creada y guardada en este equipo, en
+el archivo `release.jks`, con el alias `tareas`. La contraseña está en
+`claves-firma.txt`. No subas ninguno de los dos archivos a GitHub.
+
+Los cuatro secretos ya están puestos en el repositorio: `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`. Cada Release nuevo se firma
+con la misma clave, así que la app se actualiza sin desinstalarla.
+
+Si algún día cambias o pierdes `release.jks`, crea una clave nueva así:
 
 ```bash
 keytool -genkeypair -v -keystore release.jks -alias tareas \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Después añade estos secretos en GitHub: **Settings > Secrets and variables >
-Actions > New repository secret**:
-
-| Nombre | Valor |
-| --- | --- |
-| `KEYSTORE_BASE64` | La clave `release.jks` en base64 (ver abajo) |
-| `KEYSTORE_PASSWORD` | La contraseña que pusiste |
-| `KEY_ALIAS` | `tareas` |
-| `KEY_PASSWORD` | La contraseña de la clave |
-
-Para pasar la clave a base64:
+Y vuelve a poner el valor de `KEYSTORE_BASE64`:
 
 ```bash
 base64 -w 0 release.jks > release.txt
 ```
 
-Si no pones los secretos, el APK se firma con la clave de depuración. Sirve
-para probar, pero después no podrás actualizar la app con una clave nueva sin
-desinstalarla antes. No subas `release.jks` a GitHub.
+Si pierdes la clave, la próxima versión no se podrá instalar encima de la
+app actual: hay que desinstalarla antes.
 
 ## Estructura
 
