@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "com.mistareas.app"
-        minSdk = 24
+        minSdk = 21
         targetSdk = 34
         versionCode = appVersionCode
         versionName = appVersionName
@@ -38,6 +38,9 @@ android {
                 storePassword = System.getenv("KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KEY_ALIAS")
                 keyPassword = System.getenv("KEY_PASSWORD")
+                // Firma v1 + v2 para que instale en Android 5 y 6.
+                enableV1Signing = true
+                enableV2Signing = true
             }
         }
     }
